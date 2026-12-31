@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Recorder</title>
+<link rel="stylesheet" href="rec.css">
+</head>
+<body>
+<div id="full">
+  <header id="top">
+    <div class="brand"><img id="logo" alt=""><span id="appname">Recorder</span></div>
+    <div class="keys"><span>Start or stop <kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>R</kbd></span><span>Pause <kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>P</kbd></span></div>
+  </header>
+  <main>
+    <div class="left">
+      <section class="stage">
+        <div id="preview">
+          <video id="pv" muted playsinline></video>
+          <div id="empty">
+            <img id="heroIcon" alt="">
+            <h1 id="heroTitle">Recorder</h1>
+            <p>Record your whole screen or one window, with computer sound and your microphones.</p>
+            <button class="light" id="pick"><svg viewBox="0 0 24 24"><path d="M3 5h18v12H3z M8 21h8 M12 17v4"/></svg>Choose screen or window</button>
+          </div>
+          <div id="srcbar" hidden><span class="live-dot"></span><span id="srcName"></span><button class="ghost sm" id="change">Change</button></div>
+          <div id="count" hidden></div>
+        </div>
+        <div class="go">
+          <button id="rec" class="recbtn"><span class="dot"></span><span id="recLabel">Start recording</span></button>
+        </div>
+      </section>
+
+      <section class="list">
+        <div class="lh"><h3>Recordings</h3><button class="ghost sm" id="folder"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Open folder</button></div>
+        <div id="files"></div>
+      </section>
+    </div>
+
+    <aside class="side">
+      <h3>Sound</h3>
+      <div class="group">
+        <label class="row sw"><span><b>Computer sound</b><small>Videos, meetings, anything you hear</small></span><input type="checkbox" id="sys" checked><i></i></label>
+        <div class="row mhead"><span><b>Microphones</b><small>Tick one or more. They are mixed together.</small></span></div>
+        <div id="mics"><p class="muted">Looking for microphones...</p></div>
+        <label class="row sw"><span><b>Reduce background noise</b><small>Fan, typing, room echo</small></span><input type="checkbox" id="noise" checked><i></i></label>
+      </div>
+
+      <h3>Video</h3>
+      <div class="group">
+        <div class="segwrap">
+          <div class="seg" id="quality">
+            <button data-q="std">Standard<small>1080p · 30 fps</small></button>
+            <button data-q="high" class="on">High<small>1080p · 60 fps</small></button>
+            <button data-q="ultra">Best<small>Full size · 60 fps</small></button>
+          </div>
+        </div>
+        <label class="row sw"><span><b>Countdown</b><small>3 seconds before it starts</small></span><input type="checkbox" id="cd" checked><i></i></label>
+        <label class="row sw"><span><b>Shrink to a small bar</b><small>The bar stays on top and is not recorded</small></span><input type="checkbox" id="shrink" checked><i></i></label>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<div id="bar" hidden>
+  <div class="grab" id="grab"><span class="rdot"></span><span id="time">00:00</span></div>
+  <div class="meter" id="barMeter"><i></i></div>
+  <button id="bMic" title="Mute microphones"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z M5 11a7 7 0 0 0 14 0 M12 18v3"/><path class="slash" d="M4 4l16 16"/></svg></button>
+  <button id="bPause" title="Pause (Ctrl+Alt+P)"><svg viewBox="0 0 24 24"><path class="pz" d="M9 5v14 M15 5v14"/><path class="pl" d="M7 5l12 7-12 7z"/></svg></button>
+  <button id="bStop" class="stop" title="Stop (Ctrl+Alt+R)"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>Stop</button>
+</div>
+
+<div id="player" hidden><div class="pbox"><video id="pvid" controls></video><div class="pfoot"><span id="pname"></span><button class="ghost sm" id="pclose">Close</button></div></div></div>
+<div id="toast"></div>
+<script src="rec.js"></script>
+</body>
+</html>

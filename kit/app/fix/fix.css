@@ -1,0 +1,19 @@
+/* Fix: only what base.css (the IT Center style, copied by build.ps1) doesn't have */
+.auto { flex-direction: row; gap: 10px; align-items: flex-start; cursor: pointer; }
+.auto input { width: 16px; height: 16px; margin: 1px 0 0; accent-color: var(--p); flex: none; }
+.auto .caption, .auto .body-strong { display: block; }
+.auto .caption { margin-top: 3px; color: var(--ink2); }
+.issue .kind { color: var(--ink3); font-weight: 400; margin-left: 8px; font-size: 13px; }
+.issue .facts { font-size: 12.5px; color: var(--ink3); word-break: break-all; }
+.issue .side { display: flex; gap: 8px; flex: none; }
+.issue .now { margin-top: 10px; }
+.issue .now .bar { height: 4px; border-radius: 2px; background: var(--hover); overflow: hidden; margin-top: 7px; max-width: 420px; }
+.issue .now .bar i { display: block; height: 100%; background: var(--p); border-radius: 2px; transform: scaleX(0); transform-origin: left; transition: transform .3s var(--ease); }
+.issue .done .hyperlink { padding: 0; margin-left: 8px; }
+.pagehead .btn { height: 36px; padding: 0 18px; }
+.allgood { display: flex; gap: 16px; align-items: center; padding: 26px 22px; }
+.allgood .st { width: 32px; height: 32px; } .allgood .st .ic { width: 18px; height: 18px; }
+.addrow { display: flex; gap: 8px; align-items: flex-end; padding: 16px 18px; border-top: 1px solid var(--line); }
+.addrow label { flex: 1; max-width: 300px; } .addrow label span { display: block; font-size: 13px; font-weight: 500; margin-bottom: 6px; }
+.addrow .btn { height: 36px; }
+.keep { display: flex; gap: 16px; align-items: center; padding: 16px 18px; } .keep .txt { flex: 1; } .keep .caption, .keep .body-strong { display: block; } .keep .caption { color: var(--ink2); margin-top: 2px; }

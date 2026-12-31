@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Assist</title>
+<script src="brain.js"></script><script src="sinhala.js"></script><script src="ai.js"></script>
+<style>
+/* Assist v2: a chat window. Flat colours, one accent (the company's), Inter. */
+@font-face{font-family:"Inter";src:url(fonts/inter.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{--p:#2C6FD0;--bg:#fff;--side:#F6F7F9;--hover:#ECEEF2;--line:#E5E7EB;--ink:#14171C;--ink2:#575E6B;--ink3:#8B919C;
+  --user:#F1F3F6;--ok:#16834F;--warn:#B76E00;--err:#C4312F;--side-w:260px;--ease:cubic-bezier(.22,1,.36,1)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:"Inter","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg);font-size:14.5px;
+  -webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01";overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible{outline:2px solid var(--p);outline-offset:2px;border-radius:8px}
+.app{display:grid;grid-template-columns:var(--side-w) 1fr;height:100vh}
+
+/* ---------- sidebar ---------- */
+.side{background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:14px 10px 12px;min-width:0}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 14px}
+.brand img{height:26px;max-width:150px;object-fit:contain;object-position:left}
+.brand.dark img{background:#111;border-radius:7px;padding:4px 7px;height:30px}
+.nav{display:flex;flex-direction:column;gap:1px}
+.nav button{display:flex;align-items:center;gap:11px;padding:8px 10px;border-radius:9px;text-align:left;color:var(--ink);font-size:14px;font-weight:500;transition:background .12s}
+.nav button:hover{background:var(--hover)}
+.nav button.on{background:var(--hover);font-weight:600}
+.nav svg{width:18px;height:18px;flex:none;color:var(--ink2)}
+.nav .new{border:1px solid var(--line);background:var(--bg);margin-bottom:10px;padding:9px 10px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.nav .new:hover{background:var(--bg);border-color:#D3D7DE}
+.nav .new kbd{margin-left:auto;font:inherit;font-size:11.5px;color:var(--ink3)}
+.grp{font-size:12px;font-weight:600;color:var(--ink3);padding:16px 10px 6px}
+.ai{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff;flex:none}
+.foot{margin-top:auto;display:flex;align-items:center;gap:10px;padding:10px 8px 2px;border-top:1px solid var(--line)}
+.me{width:30px;height:30px;border-radius:50%;background:var(--p);color:#fff;display:grid;place-items:center;font-weight:600;font-size:13px;flex:none}
+.foot div{min-width:0;line-height:1.3}
+.foot b{display:block;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.foot small{font-size:12px;color:var(--ink3)}
+
+/* ---------- main ---------- */
+main{position:relative;display:flex;flex-direction:column;min-width:0;min-height:0;padding-top:52px}
+.top{position:absolute;top:0;left:0;right:0;z-index:2;background:var(--bg);height:52px;display:flex;align-items:center;padding:0 22px;gap:10px}
+.top h2{font-size:15px;font-weight:600;margin:0}
+.top .sub{color:var(--ink3);font-size:13px}
+.scroll{flex:1;overflow-y:auto;min-height:0}
+.col{width:100%;max-width:760px;margin:0 auto;padding:0 24px}
+
+/* empty state: greeting and composer in the middle, like a new chat */
+.app.empty main{justify-content:center;padding-bottom:8vh}
+.app.empty #view-home{flex:none;overflow:visible}
+.app.empty .thread,.app.empty .dock .hint{display:none}
+.app:not(.empty) .hello,.app:not(.empty) .chips{display:none}
+.hello{display:flex;flex-direction:column;align-items:center;text-align:center;margin-bottom:26px}
+.hello img{width:56px;height:56px;border-radius:14px;margin-bottom:18px}
+.hello h1{font-size:30px;font-weight:600;letter-spacing:-.025em;margin:0 0 6px}
+.hello p{margin:0;color:var(--ink2);font-size:15px}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px}
+.chip{display:flex;align-items:center;gap:8px;padding:8px 13px;border:1px solid var(--line);border-radius:999px;font-size:13.5px;color:var(--ink2);background:var(--bg);transition:border-color .12s,color .12s,background .12s}
+.chip:hover{border-color:#CDD2DA;color:var(--ink);background:var(--side)}
+.chip svg{width:16px;height:16px}
+
+/* composer */
+.dock{flex:none;padding:6px 0 16px;background:var(--bg)}
+.app.empty .dock{position:static;padding:0}
+.box{border:1px solid var(--line);border-radius:22px;background:var(--bg);box-shadow:0 1px 2px rgba(16,24,40,.04),0 6px 24px -12px rgba(16,24,40,.16);padding:12px 12px 10px 18px;transition:border-color .15s,box-shadow .15s}
+.box:focus-within{border-color:#C9CED7;box-shadow:0 1px 2px rgba(16,24,40,.05),0 10px 30px -14px rgba(16,24,40,.22)}
+.box textarea{display:block;width:100%;border:0;outline:none;resize:none;font:inherit;font-size:15px;line-height:1.5;color:var(--ink);background:none;max-height:200px;min-height:24px;padding:2px 0}
+.si{line-height:1.7;white-space:pre-wrap}.issue p.si{margin:4px 0 0 28px}.toit-text{display:block;width:100%;margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:transparent;color:inherit;font:inherit;resize:vertical}.toit-text~.said{margin-top:10px}.toit-text:focus{outline:2px solid var(--p);outline-offset:-1px}
+.box textarea::placeholder{color:var(--ink3)}
+.bar{display:flex;align-items:center;gap:8px;margin-top:8px}
+.pick{position:relative}
+.pick>button{display:flex;align-items:center;gap:7px;padding:6px 10px 6px 7px;border-radius:999px;font-size:13px;font-weight:500;color:var(--ink2);transition:background .12s}
+.pick>button:hover,.pick.open>button{background:var(--hover);color:var(--ink)}
+.pick>button svg{width:14px;height:14px}
+.menu{position:absolute;bottom:calc(100% + 8px);left:0;min-width:290px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:6px;
+  box-shadow:0 18px 48px -16px rgba(16,24,40,.28);opacity:0;transform:translateY(4px) scale(.98);transform-origin:bottom left;pointer-events:none;transition:opacity .14s,transform .18s var(--ease);z-index:5}
+.pick.open .menu{opacity:1;transform:none;pointer-events:auto}
+.menu button{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:9px;text-align:left}
+.menu button:hover{background:var(--side)}
+.menu small{display:block;color:var(--ink3);font-size:12px}
+.menu .tick{margin-left:auto;width:16px;height:16px;color:var(--p);visibility:hidden}
+.menu button.on .tick{visibility:visible}
+.send{margin-left:auto;width:34px;height:34px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;transition:opacity .12s,transform .12s}
+.send svg{width:17px;height:17px;stroke-width:2.2}
+.send:disabled{opacity:.25;cursor:default}
+.send:not(:disabled):active{transform:scale(.94)}
+.hint{text-align:center;font-size:12px;color:var(--ink3);margin-top:9px}
+
+/* thread */
+.thread{padding:12px 0 24px;display:flex;flex-direction:column;gap:26px}
+.msg{display:flex;gap:14px;animation:in .28s var(--ease)}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.msg.you{justify-content:flex-end}
+.msg.you .body{background:var(--user);padding:10px 16px;border-radius:20px;max-width:78%;white-space:pre-wrap;word-wrap:break-word}
+.msg .av{width:30px;height:30px;border-radius:9px;flex:none;margin-top:1px}
+.msg.bot .body{flex:1;min-width:0;line-height:1.6;padding-top:4px}
+.msg.bot .body p{margin:0 0 10px}
+.msg.bot .body p:last-child{margin-bottom:0}
+.who{font-size:13px;font-weight:600;margin-bottom:4px}
+.dots{display:inline-flex;gap:4px;vertical-align:middle;margin-right:10px}
+.dots i{width:6px;height:6px;border-radius:50%;background:var(--ink3);animation:dot 1.2s infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes dot{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-2px)}}
+.wait{color:var(--ink2)}
+
+/* result cards inside a reply */
+.card{border:1px solid var(--line);border-radius:14px;margin:10px 0 4px;overflow:hidden}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.stat{padding:12px 16px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);margin:0 -1px -1px 0}
+.stat small{display:block;color:var(--ink3);font-size:12px}
+.stat b{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+.meter{height:4px;border-radius:2px;background:#E9EBEF;margin-top:8px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--p);border-radius:2px}
+.meter i.hi{background:var(--warn)}
+.row{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .n{flex:none;color:var(--ink2);font-variant-numeric:tabular-nums}
+.actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:7px 14px;font-weight:550;font-size:13.5px;transition:background .12s,border-color .12s}
+.btn:hover{background:var(--side);border-color:#D3D7DE}
+.btn.p{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn.p:hover{background:#2B3038}
+.btn.sm{padding:4px 11px;font-size:12.5px}
+.btn:disabled{opacity:.5;cursor:default}
+.issue{padding:14px 16px;border-bottom:1px solid var(--line)}
+.issue:last-child{border-bottom:0}
+.issue .t{display:flex;gap:10px;font-weight:600}
+.issue .t svg{width:18px;height:18px;flex:none;margin-top:3px;color:var(--warn)}
+.issue.sev-fail .t svg{color:var(--err)}
+.issue.sev-info .t svg{color:var(--ink3)}
+.issue>div:not(.t),.issue>ol{margin-left:28px}
+.issue .d{color:var(--ink2);font-size:13.5px}
+.steps{margin:6px 0 0;padding-left:18px;color:var(--ink2)}
+.steps li{margin:3px 0}
+.card.pad{padding:12px 16px}
+.issue .act{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px;font-size:13px}
+.pick2{display:flex;align-items:center;gap:10px;padding:5px 0}
+.pick2 span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.passed{margin-top:12px;color:var(--ink2);font-size:13.5px}
+.passed summary{cursor:pointer}
+.check{display:flex;gap:8px;align-items:center;margin-top:10px;color:var(--ink2);font-size:13.5px}
+.muted{color:var(--ink3)}.ok{color:var(--ok)}.warn{color:var(--warn)}
+.note{display:flex;gap:10px;align-items:flex-start}
+.note svg{width:18px;height:18px;flex:none;margin-top:3px}
+
+/* reminders view */
+.page{padding:8px 0 40px}
+.page h1{font-size:24px;font-weight:600;letter-spacing:-.02em;margin:8px 0 4px}
+.page .lead{color:var(--ink2);margin:0 0 20px}
+.form{display:grid;grid-template-columns:1fr 150px 120px auto;gap:10px;align-items:end;margin-bottom:22px}
+.form label{display:flex;flex-direction:column;gap:6px;font-weight:550;font-size:12.5px;color:var(--ink2)}
+.form input{height:40px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font:inherit;color:var(--ink);background:var(--bg)}
+.form input:focus{outline:none;border-color:var(--p);box-shadow:0 0 0 3px color-mix(in srgb,var(--p) 18%,transparent)}
+.form .btn{height:40px;padding:0 18px}
+.empty-r{padding:28px;text-align:center;color:var(--ink3)}
+[hidden]{display:none!important}
+@media (max-width:980px){.form{grid-template-columns:1fr 1fr}.form label:first-child{grid-column:1/-1}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head>
+<body>
+<div class="app empty" id="app">
+  <aside class="side">
+    <div class="brand" id="brand"><img id="logo" alt=""></div>
+    <nav class="nav" id="nav">
+      <button class="new" data-view="home" id="new"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>New chat<kbd>Ctrl N</kbd></button>
+      <button data-view="reminders"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M5 3 2 6M19 3l3 3"/></svg>Reminders</button>
+      <button data-tool="bell"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>Notifications</button>
+      <div class="grp">AI assistants</div>
+      <button data-view="chatgpt"><span class="ai" style="background:#10A37F">G</span>ChatGPT</button>
+      <button data-view="claude"><span class="ai" style="background:#C96442">C</span>Claude</button>
+      <button data-view="gemini"><span class="ai" style="background:#3B78E7">G</span>Gemini</button>
+    </nav>
+    <div class="foot"><div class="me" id="me">?</div><div><b id="uname">You</b><small id="ucompany"></small></div></div>
+  </aside>
+
+  <main>
+    <div class="top" id="top"><h2 id="tname">Assist</h2><span class="sub" id="tsub"></span></div>
+
+    <section class="scroll" id="view-home">
+      <div class="col">
+        <div class="hello"><img id="avatar" alt=""><h1 id="hello">Hello</h1><p>What can I do for you today?</p></div>
+        <div class="thread" id="thread" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="scroll" id="view-reminders" hidden>
+      <div class="col page">
+        <h1>Reminders</h1>
+        <p class="lead">A reminder pops up on this PC at the time you pick.</p>
+        <form class="form" id="rform">
+          <label>Remind me to<input type="text" id="rtext" required placeholder="Call the bank"></label>
+          <label>Date<input type="date" id="rdate" required></label>
+          <label>Time<input type="time" id="rtime" required></label>
+          <button class="btn p">Add reminder</button>
+        </form>
+        <div class="card" id="rlist"><div class="empty-r"><span class="dots"><i></i><i></i><i></i></span></div></div>
+      </div>
+    </section>
+
+    <div class="dock" id="dock">
+      <div class="col">
+        <form class="box" id="ask">
+          <textarea id="q" rows="1" placeholder="Ask anything, or tell me what to do on this PC" aria-label="Message"></textarea>
+          <div class="bar">
+            <div class="pick" id="pick">
+              <button type="button" id="pickbtn" aria-haspopup="true" aria-expanded="false"><span class="ai" id="pickai"></span><span id="pickname"></span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+              <div class="menu" id="menu" role="menu"></div>
+            </div>
+            <button class="send" id="send" disabled aria-label="Send"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+          </div>
+        </form>
+        <div class="chips" id="chips"></div>
+        <div class="hint" id="hint"></div>
+      </div>
+    </div>
+  </main>
+</div>
+<script>
+(() => {
+const wv = window.chrome && window.chrome.webview;
+const $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const send = m => wv ? wv.postMessage(m) : DEMO(m);
+const I = {
+  sort: '<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M8 13h8"/></svg>',
+  doctor: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.500-3.500"/><path d="M11 8v3.500M11 14h.01"/></svg>',
+  health: '<svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>',
+  updates: '<svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>',
+  clean: '<svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>',
+  ram: '<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 17v3M11 17v3M15 17v3M7 7V4M17 7V4"/></svg>',
+  drivers: '<svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9zM9 2v3M15 2v3M9 19v3M15 19v3M19 9h3M19 15h3M2 9h3M2 15h3"/></svg>',
+  remind: '<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M5 3 2 6M19 3l3 3"/></svg>',
+  askit: '<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4Z"/></svg>',
+  okc: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>',
+  warn: '<svg viewBox="0 0 24 24"><path d="M12 3 2 20h20Z"/><path d="M12 10v4M12 17h.01"/></svg>',
+  tick: '<svg class="tick" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>'
+};
+// what the chips say, and what they run
+const CHIPS = [['doctor', 'Fix a problem'], ['health', 'Check my PC'], ['clean', 'Free up disk space'], ['updates', 'Check for updates'], ['sort', 'Tidy my Downloads'], ['ram', 'Why is my PC slow?'], ['drivers', 'Check drivers'], ['remind', 'Set a reminder'], ['askit', 'Ask IT for help']];
+const AIS = { chatgpt: ['ChatGPT', '#10A37F', 'G', 'https://chatgpt.com/?q='], claude: ['Claude', '#C96442', 'C', 'https://claude.ai/new?q='], gemini: ['Gemini', '#3B78E7', 'G', 'https://gemini.google.com/app?q='] };
+let me = { name: 'Assist', avatar: '', user: '' }, ai = 'chatgpt';
+try { ai = localStorage.getItem('pt-assist-ai') || ai; if (!AIS[ai]) ai = 'chatgpt'; } catch {}
+
+$('#chips').innerHTML = CHIPS.map(([k, t]) => `<button type="button" class="chip" data-chip="${k}">${I[k]}${t}</button>`).join('');
+$('#menu').innerHTML = Object.entries(AIS).map(([k, [n, c, l]]) => `<button type="button" role="menuitemradio" data-ai="${k}"><span class="ai" style="background:${c}">${l}</span><span>${n}<small>Opens here, with your own sign-in</small></span>${I.tick}</button>`).join('');
+function setAi(k) {
+  ai = k; const [n, c, l] = AIS[k];
+  $('#pickai').style.background = c; $('#pickai').textContent = l; $('#pickname').textContent = n;
+  document.querySelectorAll('#menu button').forEach(b => b.classList.toggle('on', b.dataset.ai === k));
+  $('#hint').textContent = `PC problems and jobs are handled on this PC. Everything else goes to ${n}.`;
+  try { localStorage.setItem('pt-assist-ai', k); } catch {}
+}
+setAi(ai);
+const pick = $('#pick');
+$('#pickbtn').onclick = e => { e.stopPropagation(); const o = pick.classList.toggle('open'); $('#pickbtn').setAttribute('aria-expanded', o); };
+document.addEventListener('click', () => { pick.classList.remove('open'); $('#pickbtn').setAttribute('aria-expanded', false); });
+$('#menu').onclick = e => { const b = e.target.closest('[data-ai]'); if (b) { setAi(b.dataset.ai); $('#q').focus(); } };
+
+// ---------------- the thread ----------------
+const thread = $('#thread'), scroller = $('#view-home');
+const toBottom = () => scroller.scrollTo({ top: scroller.scrollHeight, behavior: 'smooth' });
+function you(text) { $('#app').classList.remove('empty'); thread.insertAdjacentHTML('beforeend', `<div class="msg you"><div class="body">${esc(text)}</div></div>`); toBottom(); }
+// a reply from Assist: returns a setter so a tool can swap "working on it" for the result
+function bot(html) {
+  $('#app').classList.remove('empty');
+  const el = document.createElement('div'); el.className = 'msg bot';
+  el.innerHTML = `<img class="av" src="${esc(me.avatar)}" alt=""><div class="body"><div class="who">${esc(me.name)}</div><div class="c"></div></div>`;
+  thread.appendChild(el); const c = el.querySelector('.c');
+  const set = h => { c.innerHTML = h; toBottom(); return c; };
+  set(html); return set;
+}
+const waiting = line => `<span class="wait"><span class="dots"><i></i><i></i><i></i></span>${esc(line)}</span>`;
+function newChat() { thread.innerHTML = ''; $('#app').classList.add('empty'); go('home'); $('#q').focus(); }
+
+// ---------------- navigation ----------------
+let view = 'home';
+function go(v) {
+  view = v;
+  document.querySelectorAll('#nav [data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === v && v !== 'home'));
+  const isAi = !!AIS[v];
+  send({ cmd: 'show', site: isAi ? v : null });
+  $('#view-home').hidden = v !== 'home'; $('#view-reminders').hidden = v !== 'reminders'; $('#dock').hidden = v === 'reminders';
+  $('#tname').textContent = v === 'reminders' ? '' : me.name; $('#tsub').textContent = '';
+  if (v === 'reminders') loadReminders();
+}
+document.querySelectorAll('#nav [data-view]').forEach(b => b.onclick = () => b.id === 'new' ? newChat() : go(b.dataset.view));
+document.querySelectorAll('#nav [data-tool]').forEach(b => b.onclick = () => run(b.dataset.tool));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') pick.classList.remove('open'); if (e.ctrlKey && (e.key === 'n' || e.key === 'N')) { e.preventDefault(); newChat(); } });
+
+// ---------------- composer ----------------
+const q = $('#q');
+const fit = () => { q.style.height = 'auto'; q.style.height = Math.min(200, q.scrollHeight) + 'px'; $('#send').disabled = !q.value.trim(); };
+q.addEventListener('input', fit);
+q.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#ask').requestSubmit(); } });
+$('#chips').onclick = e => { const b = e.target.closest('[data-chip]'); if (!b) return; you(b.textContent); run(b.dataset.chip); };
+
+// ---------------- what runs on this PC before anything goes to an AI ----------------
+const INTENTS = [
+  ['updates', /\b(update|updates|upgrade|windows update|patch)\b/i],
+  ['drivers', /\b(driver|drivers|printer|printers)\b/i],
+  ['clean',   /\b(temp|temporary|junk|clean|cleanup|clean up|recycle|free (up )?(disk|space)|disk space|space)\b/i],
+  ['ram',     /\b(ram|memory|slow|lag|hang|heavy apps?|close apps?)\b/i],
+  ['sort',    /\b(sort|organi[sz]e|tidy|arrange|pilivela|pilivelata|folders?)\b.*\b(files?|downloads?|desktop|folder)?/i],
+  ['health',  /\b(health|check (my )?pc|pc check|status|disk|battery|uptime|problem|issue|issues|error)\b/i],
+  ['bell',    /\b(notification|notifications|notifi)\b/i]
+];
+function parseReminder(s) {
+  if (!/\b(remind|reminder|mathak|alarm)\b/i.test(s)) return null;
+  let when = null, m;
+  if ((m = s.match(/\bin\s+(\d+)\s*(min|mins|minute|minutes|h|hr|hrs|hour|hours)\b/i))) when = new Date(Date.now() + (+m[1]) * (/^h/i.test(m[2]) ? 3600e3 : 60e3));
+  else if ((m = s.match(/\b(?:at\s+)?(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)\b/i)) || (m = s.match(/\bat\s+(\d{1,2})[:.](\d{2})\b/))) {
+    let h = +m[1] % 12; if ((m[3] || '').toLowerCase() === 'pm') h += 12; if (!m[3] && +m[1] >= 12) h = +m[1];
+    when = new Date(); when.setHours(h, +(m[2] || 0), 0, 0); if (/\btomorrow\b/i.test(s) || when < new Date()) when.setDate(when.getDate() + 1);
+  }
+  const text = s.replace(/\b(please|pls|remind me( to)?|reminder( to)?|set (a )?reminder( to)?|mathak karanna|alarm)\b/ig, '').replace(/\bin\s+\d+\s*\w+\b|\b(at\s+)?\d{1,2}([:.]\d{2})?\s*(am|pm)\b|\bat\s+\d{1,2}[:.]\d{2}\b|\btomorrow\b|\btoday\b/ig, '').replace(/\s+/g, ' ').trim().replace(/^to\s+/i, '');
+  return { text: text || 'Reminder', when };
+}
+const pad = n => String(n).padStart(2, '0');
+const stamp = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:00`;
+
+$('#ask').onsubmit = async e => {
+  e.preventDefault(); const s = q.value.trim(); if (!s) return;
+  q.value = ''; fit(); you(s);
+  const rem = parseReminder(s);
+  if (rem) {
+    if (!rem.when) { bot(`<p>Sure. When should I remind you to "${esc(rem.text)}"?</p><div class="actions"><button class="btn" data-go="reminders">Pick a time</button></div>`); bindGo(rem.text); return; }
+    const set = bot(waiting('Setting the reminder'));
+    const r = await tool('remindAdd', { text: rem.text, at: stamp(rem.when) });
+    set(r.error ? `<p class="note warn">${I.warn}Couldn't set the reminder: ${esc(r.error)}</p>`
+      : `<p class="note ok">${I.okc}<span>Done. I'll remind you to <b>${esc(rem.text)}</b> on ${esc(rem.when.toLocaleString([], { weekday: 'long', hour: '2-digit', minute: '2-digit' }))}.</span></p>`);
+    return;
+  }
+  // something is wrong with the PC: look here first. Writing jobs and plain tool jobs skip this.
+  const job = /^(please |pls )?(clean|sort|tidy|organi[sz]e|arrange|check (for )?(updates|drivers|my pc))\b/i.test(s), writing = /\b(write|draft|translate|explain|summari[sz]e|essay|formula|code|reply to|email to|liyanna|liyala|hadala denna|pariwarthanaya)\b/i.test(s) || /(ලියන්න|ලියලා|පරිවර්තන)/.test(s);
+  const u = !job && !writing && s.split(/\s+/).length <= 25 && PcBrain.isTrouble(s) ? PcBrain.understand(s) : null;
+  if (u) { doctor(u.topic, s, u.also); return; }
+  // the word list doesn't know it, but it is Sinhala or sounds like trouble: the AI on this PC works out what it is about
+  if (me.ai && !job && !writing && s.split(/\s+/).length <= 40 && (Sinhala.speaks(s) || PcBrain.isTrouble(s))) {
+    const set = bot(waiting('Working out what this is about')); const r = await askPc(PcAi.sort(s)); let id = ''; id = String(r.all || '').trim(); if (!(id in PcAi.TOPICS)) id = '';
+    if (id && id !== 'none') { thread.lastElementChild.remove(); doctor(PcBrain.byId(id), s); return; }
+    if (r.error) { set(`<p class="note warn">${I.warn}${esc(r.error)}</p><div class="actions"><button class="btn w">Pick the problem</button><button class="btn g">Ask ${esc(AIS[ai][0])}</button></div>`).querySelector('.w').onclick = () => run('doctor'); thread.lastElementChild.querySelector('.g').onclick = () => askAi(s); return; }
+    thread.lastElementChild.remove();
+  }
+  const hit = INTENTS.find(([, re]) => re.test(s));
+  if (hit && s.split(/\s+/).length <= 12) { run(hit[0]); return; }
+  askAi(s);
+};
+// the AI on this PC (when IT put it here): nothing goes to the internet
+const asking = {}; let askN = 0;
+function askPc(m, each) { return new Promise(done => { const id = 'q' + (++askN); asking[id] = r => { if (r.text && each) each(r.text); if (r.done || r.error) { delete asking[id]; done(r); } }; send({ cmd: 'ai', id, ...m }); }); }
+function askAi(s) {
+  const [n, c, l, url] = AIS[ai];
+  bot(`<p>Asking ${esc(n)}. It opens right here, signed in with your own account.</p><div class="actions"><button class="btn" data-open="${ai}"><span class="ai" style="background:${c};width:16px;height:16px;font-size:9px;display:inline-grid;vertical-align:-3px;margin-right:6px">${l}</span>Back to ${esc(n)}</button></div>`);
+  bindGo();
+  go(ai); send({ cmd: 'show', site: ai, url: url + encodeURIComponent(s) });
+}
+function bindGo(text) {
+  thread.querySelectorAll('[data-open]:not([data-b])').forEach(b => { b.dataset.b = 1; b.onclick = () => go(b.dataset.open); });
+  thread.querySelectorAll('[data-go]:not([data-b])').forEach(b => { b.dataset.b = 1; b.onclick = () => { go(b.dataset.go); if (text) { $('#rtext').value = text; $('#rtime').focus(); } }; });
+}
+
+// ---------------- tools (run by tools.ps1 on this PC) ----------------
+const pending = {}; let reqN = 0;
+function tool(action, arg) { return new Promise(res => { const id = 't' + (++reqN); pending[id] = res; send({ cmd: 'tool', action, id, arg: arg || {} }); }); }
+const meter = (pct, hi) => `<div class="meter"><i class="${hi ? 'hi' : ''}" style="width:${Math.max(2, Math.min(100, pct))}%"></i></div>`;
+
+// ---------------- the problem finder: brain.js understands the sentence, doctor.ps1 looks at the PC ----------------
+const FOR_IT = ['services', 'spooler', 'network', 'defender', 'firewall', 'signatures', 'repair', 'diskcheck', 'time', 'service-start'];
+const PLACE = { updates: 'ms-settings:windowsupdate', network: 'ms-settings:network', printers: 'ms-settings:printers', bluetooth: 'ms-settings:bluetooth', display: 'ms-settings:display', sound: 'ms-settings:sound', time: 'ms-settings:dateandtime', security: 'windowsdefender:', taskmgr: 'ms-settings:startupapps' };
+async function doctor(t, asked, also) {
+  if (view !== 'home') go('home');
+  const areas = t.areas || (t.check ? 'sound' : ''), set = bot(waiting(areas ? t.say || 'Checking this PC' : 'Checking the whole PC. This takes about a minute'));
+  const d = await tool('doctor', { areas });
+  if (d.error || !d.issues) return set(`<p class="note warn">${I.warn}${esc(d.error || "The check didn't finish. Try again.")}</p>`);
+  const si = !!asked && Sinhala.speaks(asked), sin = i => si ? Sinhala.of(i.title) : null;
+  const n = d.issues.length, forIt = i => !d.admin && FOR_IT.includes(i.fix), fixBtn = i => {
+    if (!i.fix) return '';
+    if (i.fix === 'restart') return '<span class="muted">Save your work, then Start &gt; Power &gt; Restart.</span>';
+    if (forIt(i)) return '<span class="muted">IT needs to do this one.</span>';
+    if (i.fix === 'open:drivers') return '<button class="btn sm" data-run="drivers">Show the drivers</button>';
+    if (i.fix.startsWith('open:')) return PLACE[i.fix.slice(5)] ? `<button class="btn sm" data-place="${esc(i.fix.slice(5))}">${esc(i.fixLabel || 'Open settings')}</button>` : '';
+    if (i.fix.startsWith('check:')) return `<button class="btn sm" data-place="sound">Open sound settings</button>`;
+    return `<button class="btn sm p" data-fix="${esc(i.fix)}" data-arg="${esc(i.arg || '')}">${esc(i.fixLabel || 'Fix it')}</button>`; };
+  const steps = !n && si && Sinhala.STEPS[t.id] ? `<div class="card pad" lang="si"><p class="si">${esc(Sinhala.STEPS[t.id])}</p></div>` : !n && (t.steps || []).length ? `<div class="card pad"><ol class="steps">${t.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>` : '';
+  const c = set(`<p${si ? ' lang="si" class="si"' : ''}>${si ? (n ? (n > 1 ? `ප්‍රශ්න ${n}ක් හම්බුණා.` : 'එක ප්‍රශ්නයක් හම්බුණා.') : steps ? 'Check කළ දේවල් හොඳයි. මේවා කරලා බලන්න:' : 'බැලුවා, අවුලක් හම්බුණේ නැහැ.') : n ? (n > 1 ? `I found ${n} things.` : 'I found one thing.') : steps ? 'My checks came back fine. Try these, in order:' : 'I checked and found nothing wrong.'}</p>
+    ${n ? `<div class="card">${d.issues.map(i => `<div class="issue sev-${esc(i.sev)}"><div class="t">${I.warn}<span>${esc(i.title)}</span></div>${sin(i) ? `<p class="si" lang="si">${esc(sin(i).what)} ${esc(sin(i).todo)}</p>` : `<div class="d">${esc(i.detail || '')}</div>`}
+      ${!sin(i) && (i.steps || []).length ? `<ol class="steps">${i.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}
+      ${(i.choices || []).length ? `<div>${i.choices.map(x => `<div class="pick2"><span>${esc(x.name)}</span><button class="btn sm" data-fix="startup" data-arg="${esc(x.arg)}">Turn off</button></div>`).join('')}</div>` : ''}
+      <div class="act">${fixBtn(i)}<span class="said" role="status"></span></div></div>`).join('')}</div>` : steps}
+    ${d.passed.length ? `<details class="passed"><summary>${d.passed.length} check${d.passed.length > 1 ? 's' : ''} passed</summary><ul class="steps">${d.passed.map(p => `<li>${esc(p.title)}</li>`).join('')}</ul></details>` : ''}
+    ${me.ai && asked ? '<div class="more"></div>' : ''}<div class="actions">${me.ai && asked ? `<button class="btn why"${si ? ' lang="si"' : ''}>${si ? 'තව විස්තර කියන්න' : 'Explain it to me'}</button>` : ''}${n ? '<button class="btn copy">Copy for IT</button>' : ''}${(also || []).map(x => `<button class="btn" data-topic="${x.id}">Also check ${x.id === 'slow' ? 'the speed' : esc(x.name[0].toLowerCase() + x.name.slice(1))}</button>`).join('')}<button class="btn toit">Ask IT</button>${asked ? `<button class="btn ask">Ask ${esc(AIS[ai][0])}</button>` : ''}</div>`);
+  c.querySelectorAll('[data-place]').forEach(b => b.onclick = () => send({ cmd: 'open', target: PLACE[b.dataset.place] }));
+  c.querySelectorAll('[data-topic]').forEach(b => b.onclick = () => { you(b.textContent); doctor(PcBrain.byId(b.dataset.topic)); });
+  c.querySelectorAll('[data-fix]').forEach(b => b.onclick = async () => {
+    const label = b.textContent, said = b.closest('.issue').querySelector('.said'); b.disabled = true; b.textContent = 'Working';
+    const r = await tool('doctorFix', { id: b.dataset.fix, arg: b.dataset.arg });
+    b.textContent = r.ok ? 'Done' : label; b.disabled = !!r.ok; said.textContent = r.message || r.error || "That didn't work."; said.className = 'said ' + (r.ok ? 'ok' : 'warn');
+  });
+  const cp = c.querySelector('.copy'); if (cp) cp.onclick = async () => { const text = `${d.pc || 'PC'}${asked ? ': "' + asked + '"' : ''}\n` + d.issues.map(i => `- ${i.title}. ${i.detail || ''}`).join('\n'); try { await navigator.clipboard.writeText(text); cp.textContent = 'Copied'; } catch { cp.textContent = "Couldn't copy"; } };
+  const wy = c.querySelector('.why'); if (wy) wy.onclick = async () => {
+    wy.disabled = true; const box = c.querySelector('.more'); box.innerHTML = '<p class="muted"></p>'; const p = box.firstChild; p.textContent = 'The AI on this PC is thinking. This can take a minute'; let all = '';
+    const r = await askPc(PcAi.answer(PcAi.checked(d), asked, si, 'staff'), x => { all += x; p.className = 'si'; p.textContent = PcAi.tidy(all); toBottom(); }); if (r.error) { p.className = 'note warn'; p.textContent = r.error; wy.disabled = false; } else { p.className = 'si'; p.textContent = PcAi.tidy(r.all || all); wy.remove(); }
+  };
+  c.querySelector('.toit').onclick = () => askIT(asked || (n ? d.issues[0].title : ''));
+  const as = c.querySelector('.ask'); if (as) as.onclick = () => askAi(asked);
+  bindRun();
+}
+
+function askIT(text) {   // the message and a fresh check of this PC go to IT
+  bot(`<p>What should IT know?</p><textarea class="toit-text" rows="3" maxlength="500" aria-label="Message to IT"></textarea><div class="actions"><button class="btn p">Send to IT</button></div><p class="muted said" role="status">IT also gets a check of this PC: speed, storage, crashes and what changed. Nothing you typed, opened or said.</p>`);
+  const el = thread.lastElementChild, t = el.querySelector('textarea'), b = el.querySelector('.btn.p'), s = el.querySelector('.said'); t.value = text || ''; t.focus();
+  b.onclick = async () => { b.disabled = true; b.textContent = 'Sending'; const r = await tool('askIT', { text: t.value }); if (r.ok) { t.readOnly = true; b.textContent = 'Sent'; s.textContent = 'IT has your message. They may connect to this PC; a RustDesk window shows while they do.'; s.className = 'said ok'; } else { b.disabled = false; b.textContent = 'Send to IT'; s.textContent = r.error || "It wasn't sent. Try again."; s.className = 'said warn'; } };
+}
+
+async function run(k) {
+  if (k === 'askit') { if (view !== 'home') go('home'); askIT(''); return; }
+  if (k === 'doctor') { if (view !== 'home') go('home'); const c = bot(`<p>What's wrong? Pick one, or type it in your own words.</p><div class="actions">${['slow', 'network', 'printer', 'sound', 'mic', 'camera', 'crash', 'battery'].map(x => `<button class="btn" data-topic="${x}">${esc(PcBrain.byId(x).name)}</button>`).join('')}<button class="btn" data-topic="all">Check everything</button></div>`);
+    thread.lastElementChild.querySelectorAll('[data-topic]').forEach(b => b.onclick = () => { you(b.textContent); doctor(b.dataset.topic === 'all' ? PcBrain.ALL : PcBrain.byId(b.dataset.topic)); }); q.focus(); return; }
+  if (k === 'bell') { send({ cmd: 'open', target: 'ms-actioncenter:' }); return; }
+  if (k === 'remind') { go('reminders'); $('#rtext').focus(); return; }
+  if (view !== 'home') go('home');
+  if (k === 'health') {
+    const set = bot(waiting('Checking this PC')); const d = await tool('health');
+    if (d.error) return set(`<p class="note warn">${I.warn}${esc(d.error)}</p>`);
+    const tips = [];
+    if (d.rebootPending) tips.push('A restart is waiting to finish updates.');
+    if (d.uptimeDays > 7) tips.push(`The PC has been on for ${d.uptimeDays} days. A restart will speed it up.`);
+    if (d.ram.pct > 85) tips.push('Memory is nearly full. Closing a heavy app or two will help.');
+    d.disks.filter(x => x.freeGB < 20).forEach(x => tips.push(`Disk ${x.drive} is low on space.`));
+    set(`<p>${tips.length ? 'Here\'s how this PC is doing. A few things need a look:' : 'This PC looks healthy.'}</p>
+      <div class="card stats">
+        <div class="stat"><small>Memory in use</small><b>${d.ram.usedGB} of ${d.ram.totalGB} GB</b>${meter(d.ram.pct, d.ram.pct > 85)}</div>
+        ${d.disks.map(x => `<div class="stat"><small>Free on ${esc(x.drive)}</small><b>${x.freeGB} GB</b>${meter(100 - 100 * x.freeGB / x.totalGB, x.freeGB < 20)}</div>`).join('')}
+        <div class="stat"><small>On for</small><b>${d.uptimeDays} day${d.uptimeDays === 1 ? '' : 's'}</b></div>
+        <div class="stat"><small>Start-up apps</small><b>${d.startupApps}</b></div>
+        ${d.battery != null ? `<div class="stat"><small>Battery</small><b>${d.battery}%</b></div>` : ''}
+        <div class="stat"><small>Temp files</small><b>${d.tempMB} MB</b></div>
+      </div>
+      ${tips.length ? tips.map(t => `<p class="note warn">${I.warn}<span>${esc(t)}</span></p>`).join('') : `<p class="note ok">${I.okc}<span>No restart waiting and plenty of space.</span></p>`}
+      <div class="actions">${d.ram.pct > 85 ? '<button class="btn" data-run="ram">Free up memory</button>' : ''}${d.tempMB > 200 ? '<button class="btn" data-run="clean">Clean temp files</button>' : ''}</div>`);
+    bindRun();
+  }
+  if (k === 'clean') {
+    const set = bot(waiting('Measuring temp files')); const d = await tool('cleanScan');
+    const c = set(`<p>I can clear <b>${d.tempMB} MB</b> of temporary files. The Recycle Bin holds another <b>${d.recycleMB} MB</b>.</p>
+      <label class="check"><input type="checkbox" class="rb"> Empty the Recycle Bin too (can't be undone)</label>
+      <div class="actions"><button class="btn p go">Clean now</button></div>`);
+    c.querySelector('.go').onclick = async () => { const rb = c.querySelector('.rb').checked; set(waiting('Cleaning')); const r = await tool('clean', { recycle: rb }); set(`<p class="note ok">${I.okc}<span>Done. Freed <b>${r.freedMB} MB</b>.</span></p>`); };
+  }
+  if (k === 'sort') {
+    const set = bot(waiting('Looking at your Downloads')); const d = await tool('sortScan');
+    if (!d.total) return set(`<p class="note ok">${I.okc}<span>Your Downloads folder is already tidy.</span></p>`);
+    const c = set(`<p>${d.total} files in <b>${esc(d.path)}</b> can go into folders like this:</p>
+      <div class="card">${d.groups.map(g => `<div class="row"><span>${esc(g.folder)}</span><span class="n">${g.count}</span></div>`).join('')}</div>
+      <div class="actions"><button class="btn p go">Sort now</button><button class="btn undo">Undo last sort</button></div>`);
+    const undo = async () => { set(waiting('Putting files back')); const r = await tool('sortUndo'); set(`<p class="note ok">${I.okc}<span>Undone. ${r.restored} files are back where they were.</span></p>`); };
+    c.querySelector('.undo').onclick = undo;
+    c.querySelector('.go').onclick = async () => {
+      set(waiting('Sorting')); const r = await tool('sort');
+      const c2 = set(`<p class="note ok">${I.okc}<span>Moved ${r.moved} files into folders.</span></p><div class="actions"><button class="btn open">Open Downloads</button><button class="btn undo">Undo</button></div>`);
+      c2.querySelector('.open').onclick = () => send({ cmd: 'open', target: r.path || d.path }); c2.querySelector('.undo').onclick = undo;
+    };
+  }
+  if (k === 'ram') {
+    const set = bot(waiting('Looking at running apps')); const d = await tool('health');
+    if (d.error) return set(`<p class="note warn">${I.warn}${esc(d.error)}</p>`);
+    const c = set(`<p>${d.ram.pct > 85 ? 'Memory is nearly full' : 'Memory is fine'}: <b>${d.ram.usedGB} of ${d.ram.totalGB} GB</b> in use. These apps use the most. Save your work before closing one.</p>
+      <div class="card">${d.topApps.map(a => `<div class="row"><span title="${esc(a.name)}">${esc(a.name)}</span><span class="n">${a.mb} MB</span>${a.window ? `<button class="btn sm" data-close="${a.id}">Close</button>` : '<span class="muted" style="flex:none;font-size:12px">background</span>'}</div>`).join('')}</div>`);
+    c.querySelectorAll('[data-close]').forEach(b => b.onclick = async () => { b.disabled = true; b.textContent = 'Closing'; const r = await tool('closeApp', { id: +b.dataset.close }); b.textContent = r.closed ? 'Closed' : 'Still open'; });
+  }
+  if (k === 'drivers') {
+    const set = bot(waiting('Checking devices')); const d = await tool('drivers');
+    if (d.error) return set(`<p class="note warn">${I.warn}${esc(d.error)}</p>`);
+    const c = set(d.count
+      ? `<p>${d.count} device${d.count === 1 ? ' needs' : 's need'} a driver:</p><div class="card">${d.devices.map(x => `<div class="row"><span>${esc(x)}</span></div>`).join('')}</div>
+         <div class="actions"><button class="btn p links">Open download links</button><button class="btn pc">This PC's driver page</button></div>
+         <p class="muted" style="font-size:13px;margin-top:10px">IT installs drivers. Send them this list.</p>`
+      : `<p class="note ok">${I.okc}<span>Every device has a working driver.</span></p><div class="actions"><button class="btn pc">This PC's driver page</button></div>`);
+    const o = c.querySelector('.links'); if (o) o.onclick = () => send({ cmd: 'open', target: d.report });
+    c.querySelector('.pc').onclick = () => send({ cmd: 'open', target: d.pc.url });
+  }
+  if (k === 'updates') {
+    const set = bot(waiting('Checking Windows Update. This can take a minute')); const d = await tool('updates');
+    const c = set(`${d.error ? `<p class="note warn">${I.warn}${esc(d.error)}</p>` : d.count ? `<p>${d.count} update${d.count === 1 ? ' is' : 's are'} waiting:</p><div class="card">${d.updates.map(u => `<div class="row"><span>${esc(u.title)}</span></div>`).join('')}</div>` : `<p class="note ok">${I.okc}<span>This PC is up to date.</span></p>`}
+      <div class="actions"><button class="btn${d.count ? ' p' : ''} wu">Open Windows Update</button></div>`);
+    c.querySelector('.wu').onclick = () => send({ cmd: 'open', target: 'ms-settings:windowsupdate' });
+  }
+}
+function bindRun() { thread.querySelectorAll('[data-run]:not([data-b])').forEach(b => { b.dataset.b = 1; b.onclick = () => { you(b.textContent); run(b.dataset.run); }; }); }
+
+// ---------------- reminders ----------------
+async function loadReminders() {
+  const d = await tool('remindList'), list = d.reminders || [];
+  $('#rlist').innerHTML = list.length ? list.map(r => `<div class="row"><span>${esc(r.text)}</span><span class="n">${new Date(r.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</span><button class="btn sm" data-del="${r.id}">Delete</button></div>`).join('') : '<div class="empty-r">No reminders yet. Add one above, or just type "remind me at 4pm to call the bank".</div>';
+  $('#rlist').querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { b.disabled = true; await tool('remindDelete', { id: b.dataset.del }); loadReminders(); });
+}
+const soon = new Date(Date.now() + 3600e3); $('#rdate').value = stamp(soon).slice(0, 10); $('#rtime').value = stamp(soon).slice(11, 16);
+$('#rform').onsubmit = async e => {
+  e.preventDefault(); const at = new Date(`${$('#rdate').value}T${$('#rtime').value}`);
+  if (at < new Date()) { $('#rtime').setCustomValidity('Pick a time later than now'); $('#rtime').reportValidity(); $('#rtime').setCustomValidity(''); return; }
+  const r = await tool('remindAdd', { text: $('#rtext').value.trim(), at: `${$('#rdate').value}T${$('#rtime').value}:00` });
+  if (r.error) { $('#rtext').setCustomValidity(r.error); $('#rtext').reportValidity(); $('#rtext').setCustomValidity(''); return; }
+  $('#rtext').value = ''; loadReminders();
+};
+
+// ---------------- host messages ----------------
+function onHost(m) {
+  if (m.type === 'init') {
+    if (m.primary) document.documentElement.style.setProperty('--p', m.primary);
+    me = { name: m.name || 'Assist', avatar: m.avatar || m.logo, user: m.user || '', ai: !!m.ai };
+    $('#logo').src = m.logoLight || m.logo; $('#logo').alt = m.company;
+    $('#brand').classList.toggle('dark', !!m.logoOnDark);
+    $('#avatar').src = me.avatar; $('#tname').textContent = me.name; document.title = me.name;
+    const h = new Date().getHours(), first = me.user.split(' ')[0];
+    $('#hello').textContent = `${h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'}${first ? ', ' + first : ''}`;
+    $('#me').textContent = (first[0] || '?').toUpperCase(); $('#uname').textContent = me.user || 'You'; $('#ucompany').textContent = m.company || '';
+    q.focus();
+  }
+  if (m.type === 'result' && m.id && pending[m.id]) { const f = pending[m.id]; delete pending[m.id]; f(m.data || {}); }
+  if (m.type === 'ai' && asking[m.id]) asking[m.id](m);
+  if (m.type === 'home') go('home');
+}
+if (wv) wv.addEventListener('message', e => onHost(e.data));
+
+// browser preview only (no WebView2 host): canned answers so the screens can be looked at
+function DEMO(m) {
+  const later = (data, ms) => setTimeout(() => onHost({ type: 'result', action: m.action, id: m.id, data }), ms || 900);
+  if (m.cmd === 'init') return setTimeout(() => onHost({ type: 'init', company: 'PC Tools', name: 'Assist', user: 'Nimal Perera', ai: true, primary: '#2C6FD0', logo: '../../brand/default/logo.png', avatar: '../../brand/default/assist.png' }), 50);
+  if (m.cmd === 'ai') return setTimeout(() => { if (m.grammar) return onHost({ type: 'ai', id: m.id, done: true, all: 'battery' }); onHost({ type: 'ai', id: m.id, done: true, all: 'මේ PC එක හෙමින් වැඩ කරන්නේ apps ගොඩක් Windows එකත් එක්ක open වෙන නිසා. ඕන නැති ඒවා off කරන්න.' }); }, 500);
+  if (m.cmd !== 'tool') return;
+  const D = {
+    health: { ram: { usedGB: 11.2, totalGB: 16, pct: 70 }, disks: [{ drive: 'C:', freeGB: 84, totalGB: 476 }], uptimeDays: 9, startupApps: 7, battery: 82, tempMB: 1240, rebootPending: false,
+      topApps: [{ name: 'Google Chrome', mb: 2140, window: true, id: 1 }, { name: 'Microsoft Teams', mb: 980, window: true, id: 2 }, { name: 'Outlook', mb: 610, window: true, id: 3 }, { name: 'Antimalware Service', mb: 320, window: false, id: 4 }] },
+    cleanScan: { tempMB: 1240, recycleMB: 310 }, clean: { freedMB: 1186 },
+    sortScan: { total: 46, path: 'C:\\Users\\nimal\\Downloads', groups: [{ folder: 'Documents', count: 21 }, { folder: 'Images', count: 14 }, { folder: 'Installers', count: 7 }, { folder: 'Videos', count: 4 }] }, sort: { moved: 46 }, sortUndo: { restored: 46 },
+    updates: { count: 2, updates: [{ title: '2026-12 Cumulative Update for Windows 11 Version 25H2' }, { title: 'Microsoft Defender Antivirus security intelligence update' }] },
+    doctor: { score: 75, admin: false, pc: 'PC-014', passed: [{ title: 'The disk is healthy' }, { title: 'Windows is up to date' }], issues: [
+      { sev: 'warn', title: '9 apps start with Windows', detail: 'Turn off the ones you open yourself.', steps: [], choices: [{ name: 'Spotify', arg: 'run|Spotify' }, { name: 'Steam', arg: 'run|Steam' }] },
+      { sev: 'warn', title: '1.2 GB of temporary files', detail: 'Safe to remove.', steps: [], fix: 'clean', fixLabel: 'Clean up' }, { sev: 'fail', title: 'The print service is off', detail: 'Nothing can print until it runs.', steps: [], fix: 'spooler' }] },
+    askIT: { ok: true }, doctorFix: { ok: true, message: 'Removed 1,186 MB of temporary files.' },
+    drivers: { count: 0, devices: [], pc: { url: 'https://www.dell.com/support' } },
+    remindList: { reminders: [{ id: 'a', text: 'Call the bank', at: new Date(Date.now() + 5400e3).toISOString() }] }, remindAdd: {}, remindDelete: {}, closeApp: { closed: true }
+  };
+  later(D[m.action] || {});
+}
+send({ cmd: 'init' });
+if (!wv && location.hash) setTimeout(() => { q.value = decodeURIComponent(location.hash.slice(1)); $('#ask').requestSubmit(); }, 200);
+})();
+</script>
+</body></html>

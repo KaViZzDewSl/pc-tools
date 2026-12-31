@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Passwords</title>
+<link rel="stylesheet" href="pw.css">
+</head>
+<body class="locked">
+
+<main id="lock" aria-live="polite">
+  <div class="lockpanel" id="signin">
+    <img id="lockIcon" alt="">
+    <h1 class="title" id="lockTitle">Passwords is locked</h1>
+    <p id="lockText">Use your PIN, fingerprint or face, the same way you unlock Windows.</p>
+    <button class="btn accent lg" id="unlockBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Unlock</span></button><br>
+    <button class="hyperlink" id="pwBtn">Use my Windows password instead</button>
+    <p class="caption" id="helloNote" hidden style="margin-top:22px">Unlock faster with a PIN or fingerprint. <button class="hyperlink" id="helloSet">Sign-in options</button></p>
+  </div>
+  <div class="lockpanel" id="recoverCard" hidden>
+    <img id="recIcon" alt="">
+    <h1 class="title">Restore your passwords</h1>
+    <p>This Windows account can't open the saved passwords (a new PC, a reinstall, or a password reset). Type the recovery key you wrote down when you started.</p>
+    <label class="field-label" for="recKey" style="text-align:left">Recovery key</label>
+    <input id="recKey" class="textbox mono" placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX" spellcheck="false" autocomplete="off">
+    <button class="btn accent lg" id="recBtn">Restore</button>
+    <p class="error" id="recErr" role="alert"></p>
+    <div class="links"><button class="hyperlink" id="recFile">Use a backup file instead</button><button class="hyperlink danger" id="recFresh">I lost my key, start empty</button></div>
+  </div>
+  <footer class="caption">Made by Yuwan Kavindu</footer>
+</main>
+
+<div id="app">
+  <nav class="pane" aria-label="Passwords">
+    <div class="apptitle"><img id="logo" alt=""><span id="appname">Passwords</span></div>
+    <div class="search"><input id="q" class="textbox" placeholder="Search" aria-label="Search passwords" spellcheck="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></div>
+    <div class="navlist" id="nav">
+      <button class="navitem" data-v="all" aria-current="page"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 8.2-8.2M16 7l3 3M14 9l2 2"/></svg><span class="lbl">All passwords</span><span class="count" id="cAll"></span></button>
+      <button class="navitem" data-v="codes"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2h4"/></svg><span class="lbl">Verification codes</span><span class="count" id="cCodes"></span></button>
+      <button class="navitem" data-v="security"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6Z"/><path d="m9 12 2 2 4-4"/></svg><span class="lbl">Security</span><span id="cSec"></span></button>
+      <button class="navitem" data-v="deleted"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span class="lbl">Recently deleted</span><span class="count" id="cDel"></span></button>
+    </div>
+    <div class="bottom">
+      <div class="tipcard"><span class="body-strong">Fill in any browser</span><span class="caption">Click the user name box on a login page, then press <kbd id="hk1">Ctrl+Alt+L</kbd>.</span></div>
+      <button class="navitem" id="lockBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span class="lbl">Lock</span></button>
+      <button class="navitem" id="settingsBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg><span class="lbl">Settings</span></button>
+    </div>
+  </nav>
+
+  <div class="content">
+    <section class="listpane" aria-labelledby="listTitle">
+      <div class="listhead">
+        <div><h1 class="subtitle" id="listTitle">All passwords</h1><div class="caption" id="listCount"></div></div>
+        <button class="btn accent" id="addBtn" title="New password (Ctrl+N)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add</button>
+      </div>
+      <div id="list" role="listbox" aria-labelledby="listTitle"></div>
+    </section>
+    <section class="detail" id="detail" aria-live="polite"></section>
+  </div>
+</div>
+
+<div id="modal" hidden><div class="dialog" id="box" role="dialog" aria-modal="true"></div></div>
+<div id="toast" role="status"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span id="toastText"></span></div>
+<input type="file" id="fileIn" hidden>
+<script src="pw.js"></script>
+</body>
+</html>

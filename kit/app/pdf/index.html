@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PDF</title>
+<link rel="stylesheet" href="pdf.css">
+<script src="lib/pdf-lib.min.js"></script>
+<script type="module" src="app.mjs"></script>
+</head>
+<body class="nodoc">
+<header id="top">
+  <div class="brand"><img id="logo" alt=""><span id="appname">PDF</span></div>
+  <nav class="filebar">
+    <button data-act="home" data-tip="Home (all tools)"><i data-i="home"></i></button>
+    <button data-act="open" data-tip="Open (Ctrl+O)"><i data-i="open"></i><span>Open</span></button>
+    <button data-act="save" class="needdoc" data-tip="Save (Ctrl+S)"><i data-i="save"></i><span>Save</span></button>
+    <button data-act="saveas" class="needdoc" data-tip="Save a copy (Ctrl+Shift+S)"><i data-i="saveas"></i></button>
+    <button data-act="print" class="needdoc" data-tip="Print (Ctrl+P)"><i data-i="print"></i></button>
+  </nav>
+  <div id="docTitle"></div>
+  <div class="right needdoc">
+    <button data-act="undo" data-tip="Undo (Ctrl+Z)"><i data-i="undo"></i></button>
+    <button data-act="redo" data-tip="Redo (Ctrl+Y)"><i data-i="redo"></i></button>
+    <div class="find"><i data-i="search"></i><input id="findBox" placeholder="Find text" spellcheck="false"><span id="findCount"></span></div>
+    <div class="zoom"><button data-act="zoomout"><i data-i="minus"></i></button><button id="zoomVal" data-act="fit">100%</button><button data-act="zoomin"><i data-i="plus"></i></button></div>
+  </div>
+</header>
+
+<div id="toolbar" class="needdoc">
+  <div class="tools" id="tools"></div>
+  <div class="props" id="props">
+    <label class="prop" data-for="text"><select id="pFont"><option value="Helvetica">Arial</option><option value="Times">Times New Roman</option><option value="Courier">Courier</option></select></label>
+    <label class="prop" data-for="text"><input id="pSize" type="number" min="5" max="96" value="12"></label>
+    <button class="prop tog" data-for="text" id="pBold"><b>B</b></button>
+    <label class="prop" data-for="color"><input id="pColor" type="color" value="#111111"></label>
+    <label class="prop" data-for="width"><span>Size</span><input id="pWidth" type="range" min="1" max="12" value="2"></label>
+    <button class="prop" data-for="sel" id="pDelete" data-tip="Delete (Del)"><i data-i="trash"></i></button>
+  </div>
+</div>
+
+<main>
+  <aside id="side" class="needdoc">
+    <div class="tabs"><button data-tab="pages" class="on">Pages</button><button data-tab="sign">Sign</button><button data-tab="forms" id="formsTab">Forms</button></div>
+    <div class="panel on" id="panel-pages">
+      <div class="pagebar">
+        <button data-act="addpdf" data-tip="Add pages from another PDF"><i data-i="merge"></i></button>
+        <button data-act="blank" data-tip="Add a blank page"><i data-i="blank"></i></button>
+        <button data-act="rotsel" data-tip="Rotate selected pages"><i data-i="rotate"></i></button>
+        <button data-act="delsel" data-tip="Delete selected pages"><i data-i="trash"></i></button>
+        <button data-act="extract" data-tip="Save selected pages as a new PDF"><i data-i="extract"></i></button>
+      </div>
+      <div id="thumbs"></div>
+    </div>
+    <div class="panel" id="panel-sign">
+      <button class="primary wide" data-act="newsig"><i data-i="plus"></i> New signature</button>
+      <p class="hint">Click a signature, then click on the page where it goes. Drag the corner to resize.</p>
+      <div id="sigList"></div>
+    </div>
+    <div class="panel" id="panel-forms"><div id="formFields"></div></div>
+  </aside>
+
+  <section id="viewer" class="needdoc"><div id="pages"></div></section>
+
+  <section id="home">
+    <div class="home-in">
+      <div class="hero">
+        <img id="heroIcon" alt="">
+        <div><h1 id="heroTitle">PDF</h1><p>Read, edit, sign and convert PDFs. Drop a file anywhere in this window to open it.</p></div>
+        <button class="primary" data-act="open"><i data-i="open"></i>Open a PDF</button>
+      </div>
+      <h3 class="sec">Tools</h3>
+      <div class="grid" id="toolGrid"></div>
+      <div id="recentWrap"><h3>Recent</h3><div id="recent"></div></div>
+      <footer>Made by Yuwan Kavindu</footer>
+    </div>
+  </section>
+</main>
+
+<div id="modal" hidden><div class="box" id="modalBox"></div></div>
+<div id="busy" hidden><div class="spin"></div><div id="busyMsg">Working...</div></div>
+<div id="toast"></div>
+<div id="drop" hidden><div>Drop the file to open it</div></div>
+<div id="printArea"></div>
+<input type="file" id="pickImage" accept="image/*" hidden>
+</body>
+</html>

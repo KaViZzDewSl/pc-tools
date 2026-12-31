@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fix</title>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="fix.css">
+</head>
+<body>
+<div id="app">
+  <nav class="pane" aria-label="Fix">
+    <div class="apptitle"><img id="logo" alt=""><span id="appname">Fix</span></div>
+    <div class="navlist" id="nav">
+      <button class="navitem" data-p="home" aria-current="page"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="m9.5 12 2 2 3.5-4M9 3v3M15 3v3M9 18v3M15 18v3M18 9h3M18 15h3M3 9h3M3 15h3"/></svg><span class="lbl">Drivers</span><span id="cHome"></span></button>
+      <button class="navitem" data-p="printers"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6M7 18H4v-7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v7h-3"/><path d="M7 14h10v7H7z"/></svg><span class="lbl">Printers</span></button>
+      <button class="navitem" data-p="pc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span class="lbl">Rest of the PC</span><span id="cPc"></span></button>
+    </div>
+    <div class="bottom">
+      <label class="tipcard auto"><input type="checkbox" id="auto" checked><span><span class="body-strong">Fix new devices by itself</span><span class="caption">Plug in a printer or any USB device while this is open and it gets its driver.</span></span></label>
+    </div>
+  </nav>
+  <div class="content one"><main class="page" id="page" tabindex="-1"></main></div>
+</div>
+<div id="toast" role="status"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span id="toastText"></span></div>
+<script src="fix.js"></script>
+</body>
+</html>
